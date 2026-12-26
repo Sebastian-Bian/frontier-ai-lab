@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>从条件概率到前沿模型 · Frontier AI Lab</title>
+<style>
+:root{--paper:#fcfbf7;--ink:#172f2f;--muted:#586b67;--line:#d9dfd7;--pine:#006754;--soft:#e6f1e9;--rust:#a04a26;--rail:#f2f3ed;--mono:"SFMono-Regular",Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;--serif:"Iowan Old Style","Songti SC","Noto Serif CJK SC",serif}
+@media(prefers-color-scheme:dark){:root{--paper:#152020;--ink:#e4ece8;--muted:#a4b8b3;--line:#364a46;--pine:#79d8b8;--soft:#203b34;--rust:#f4ab82;--rail:#192b29}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.88 var(--sans);letter-spacing:.006em}
+button,input{font:inherit;color:inherit;accent-color:var(--pine)}
+button,a,summary{cursor:pointer}
+a{color:var(--pine);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:var(--rust)}
+button{border:1px solid var(--line);border-radius:7px;padding:.32em .82em;background:var(--paper);font-size:14px}
+button:hover{border-color:var(--pine)}
+header{position:sticky;z-index:4;top:0;background:var(--paper);border-bottom:1px solid var(--line);height:67px;display:flex;align-items:center;gap:15px;padding:0 3.2vw}
+header a{font:600 20px Georgia,serif;text-decoration:none;display:flex;align-items:center;gap:11px;color:var(--ink);white-space:nowrap}
+header svg{width:32px;height:32px;color:var(--pine)}
+header .right{margin-left:auto;display:flex;gap:12px;align-items:center}
+#menu{display:none}
+#progress,#toast{font-size:13px;color:var(--muted)}
+#toast{margin-left:auto}
+progress{width:95px;height:6px;appearance:none;border:none;border-radius:5px;overflow:hidden}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--pine)}
+.layout{max-width:1450px;margin:auto;display:grid;grid-template-columns:256px minmax(0,1fr);padding:0 3.2vw}
+aside{position:sticky;top:67px;align-self:start;height:calc(100vh - 67px);border-right:1px solid var(--line);overflow:auto;padding:0 21px 36px 0;scrollbar-width:thin}
+.find{position:sticky;top:0;padding:24px 0 10px;background:var(--paper)}
+#search{background:var(--rail);border:none;padding:10px 13px;border-radius:7px;font:14px var(--sans);width:100%}
+nav a{padding:6px 11px;display:flex;justify-content:space-between;align-items:center;color:var(--ink);font-size:14px;line-height:1.65;text-decoration:none;border-radius:6px;overflow-wrap:anywhere}
+nav a.active,nav a:hover{background:var(--soft);color:var(--pine)}
+nav a.active{font-weight:650}
+nav .done:after{content:"✓";color:var(--pine);font-weight:700}
+nav h3,.eyebrow{color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.14em}
+nav h3{margin:20px 10px 6px}
+nav h3:first-child{margin-top:8px}
+main{width:min(100%,930px);margin:0 auto;padding:42px clamp(16px,5vw,76px) 80px;min-width:0;overflow-wrap:anywhere}
+main:focus{outline:none}
+.eyebrow{font-family:var(--mono);color:var(--pine);text-transform:uppercase}
+h1,h2{font-family:var(--serif);font-weight:700;line-height:1.35;text-wrap:pretty}
+h1{font-size:clamp(29px,3.2vw,44px);letter-spacing:-.025em;margin:12px 0 20px}
+h2{font-size:clamp(23px,2vw,29px);margin:2em 0 .7em;padding-top:1em;border-top:1px solid var(--line)}
+h3{font-size:19px;line-height:1.6;margin:1.8em 0 .65em}
+h1+p{color:var(--muted);font-size:14px}
+p{margin:1em 0}
+blockquote{margin:1.5em 0;border-left:3px solid var(--pine);padding:1px 1em;background:var(--soft)}
+ul,ol{padding-left:1.55em}
+li{padding-left:.15em;margin-bottom:.5em}
+strong{font-weight:650}
+pre,code{font: .89em/1.68 var(--mono);background:var(--rail);border-radius:4px}
+pre{padding:1.1em 1.25em;position:relative;border:1px solid var(--line);overflow:auto;border-radius:9px;font-size:13.5px}
+code{padding:2px 4px}
+pre code{font:inherit;padding:0}
+.scroll{overflow:auto;margin:1.4em 0}
+table{font-size:14px;line-height:1.75;width:100%;border-spacing:0;min-width:510px}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:normal}
+th{background:var(--rail);font-weight:600;white-space:nowrap}
+td:first-child{min-width:86px}
+details{padding:12px 18px;border-radius:9px;background:var(--rail);margin:1.5em 0}
+details summary{font-weight:600;color:var(--pine)}
+.math.block{overflow:auto;padding:1em 0;margin:1em auto;font-size:1.09em}
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",math}
+.math.inline{display:inline-block;max-width:100%;vertical-align:middle;overflow-x:auto;overflow-y:hidden;padding:.24em 0}
+#experiment,#attention{scroll-margin-top:85px}
+.lab{background:var(--soft);border-radius:14px;padding:22px clamp(15px,3vw,28px);margin:20px 0 24px}
+.lab b{font-size:17px}
+.lab .lead{color:var(--muted);font-size:14px;margin-bottom:14px}
+.lab .flex,.line,.lab label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.lab .flex{gap:22px;flex-wrap:wrap}
+.lab fieldset{border:0;min-width:100px;flex:1;margin:0;padding:0}
+.lab input[type=range]{width:100%;margin:10px 0;display:block}
+output,.value{font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums}
+.bars{display:grid;gap:11px;margin:18px 0 9px}
+.track{height:11px;border-radius:3px;overflow:hidden;background:color-mix(in srgb,var(--pine) 10%,transparent)}
+.fill{height:100%;background:var(--pine)}
+.compared{background:var(--rust)}
+.track>.segment{float:left;height:100%}
+.line{display:grid;grid-template-columns:8em 1fr 5em;gap:10px}
+.line output{text-align:right}
+.lab .foot{margin:16px 0 0;font-size:14px;border-top:1px solid color-mix(in srgb,var(--pine) 20%,transparent);padding-top:12px}
+#complete{white-space:nowrap}
+#complete[aria-pressed=true]{background:var(--soft);color:var(--pine)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:3em;padding-top:24px;border-top:1px solid var(--line)}
+footer a{font-size:14px}
+#hint{font-size:12px;color:var(--muted);line-height:1.7}
+mark{background:#ffdf8b;color:#322500}
+@media(max-width:860px){
+header{padding:0 15px;height:57px;gap:9px}header a{font-size:16px;gap:5px}header svg{width:23px}header .right{gap:7px}#toast,progress{display:none}#menu{display:block}
+.layout{display:block;padding:0}aside{display:none;position:fixed;left:0;top:57px;z-index:3;background:var(--paper);padding:0 15px 60px;width:min(86%,320px);height:calc(100dvh - 57px);box-shadow:0 20px 50px #0002}
+aside.show{display:block}main{padding:30px 5vw 58px}.line{grid-template-columns:6.8em minmax(0,1fr) 4.6em;gap:5px}.lab .flex{gap:12px}body{font-size:15.5px}
+}
+@media(max-width:520px){header svg,#progress{display:none}header button{font-size:13px;padding:6px 10px}header a{font-size:15px}.lab fieldset{min-width:140px}.line,.line output{font-size:12.5px}.lab b{font-size:16px}#search{font-size:16px}}
+@media print{header,aside,footer,#hint,button{display:none}.layout{display:block}main{padding:0;width:100%}pre,code{white-space:pre-wrap}table{min-width:0}tr,.lab{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<button id="menu" aria-controls="rail" aria-expanded="false">目录</button>
+<a href="#README.md"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 27 15 5l14 22M8 18h16M12 27l7-13"/></g><circle fill="currentColor" cx="15" cy="5" r="3"/></svg>Frontier AI Lab</a>
+<span id="toast" role="status"></span>
+<div class="right"><span id="progress"></span><progress max="13" value="0" aria-label="主课完成进度"></progress><button id="complete" aria-pressed="false">标记完成</button></div>
+</header>
+<div class="layout">
+<aside id="rail"><div class="find"><input id="search" type="search" placeholder="搜索讲义、术语或代码" aria-label="全文搜索"></div><nav id="chapters" aria-label="课程章节"></nav></aside>
+<main tabindex="-1"><div class="eyebrow" id="section"></div><article id="chapter"></article><footer></footer><p id="hint">进度仅保存在此浏览器。长期笔记请另存到自己的 notes 目录。</p></main>
+</div>
+<template id="steps">
+<section class="lab">
+<b>实验 01　给模型一次更新机会</b>
+<div class="lead">训练集 a a a b　·　分布变化后 a b b b</div>
+<div class="flex">
+<fieldset><label for="rate">学习率 η <output id="lr"></output></label><input type="range" id="rate" min="0" max="10" step=".1" value="1"></fieldset>
+<fieldset><label for="step">更新次数 <output id="count"></output></label><input type="range" id="step" min="0" max="20" step="1" value="1"></fieldset>
+</div>
+<div class="bars" aria-live="polite">
+<div class="line">预测概率 p(a)<div class="track"><div id="prob" class="fill"></div></div><output id="pa"></output></div>
+<div class="line">训练损失<div class="track"><div id="in" class="fill"></div></div><output id="nll"></output></div>
+<div class="line">变化后损失<div class="track"><div id="out" class="fill compared"></div></div><output id="shift"></output></div>
+</div>
+<p class="foot" id="explain"></p>
+</section></template>
+<template id="attentionLab"><section class="lab">
+<b>实验 02　只改变未来一列</b>
+<div class="lead">第二行的三个分数为 0、ln 3、s，对应值为 2、6、90。</div>
+<div class="flex"><fieldset><label for="score">未来分数 s <output id="sv"></output></label><input id="score" type="range" min="-5" max="10" value="10" step=".1"></fieldset>
+<label><input id="mask" type="checkbox" checked>遮住未来</label></div>
+<div class="bars" id="columns"></div>
+<div class="foot">第二行输出　<output id="weighted" aria-live="polite"></output></div>
+</section></template>
+<script>
+"use strict";
+const pages=/*COURSE_DATA*/;
+const ids=Object.keys(pages), readIds=ids.filter(k=>!k.endsWith(".py"));
+const el=id=>document.getElementById(id);
+const searchable={};
+let page="", done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem("frontier-course-v1")||"[]"))}catch(e){el("hint").textContent="当前浏览器未提供持久存储，请另存进度。"}
+function searchableText(k){
+ if(!searchable[k]){const t=document.createElement("div");t.innerHTML=pages[k][2];searchable[k]=(pages[k][1]+" "+t.textContent).toLowerCase()}
+ return searchable[k]
+}
+function navigate(){
+ const q=el("search").value.trim().toLowerCase();
+ const host=el("chapters");host.replaceChildren();
+ let prev="";
+ for(const k of ids){
+  const [s,title]=pages[k];
+  if(q&&!searchableText(k).includes(q))continue;
+  if(s!==prev){const h=document.createElement("h3");h.textContent=s;host.append(h);prev=s}
+  const a=document.createElement("a");a.href="#"+k;a.textContent=title;
+  if(k===page){a.className="active";a.setAttribute("aria-current","page")}
+  if(done.has(k))a.classList.add("done");host.append(a);
+ }
+ if(!prev)host.textContent="没有找到匹配内容";
+}
+function indicators(){
+ const count=ids.filter(k=>k.startsWith("lessons/")&&done.has(k)).length;
+ el("progress").textContent="主课 "+count+" / 13";
+ document.querySelector("progress").value=count;
+ el("complete").textContent=done.has(page)?"✓ 已完成":"标记完成";
+ el("complete").setAttribute("aria-pressed",String(done.has(page)));
+ el("complete").hidden=!page.startsWith("lessons/");
+}
+el("complete").onclick=()=>{
+ if(done.has(page))done.delete(page);else done.add(page);
+ try{localStorage.setItem("frontier-course-v1",JSON.stringify([...done]))}catch{el("hint").textContent="当前浏览器无法保存进度，标记仅在本次打开期间有效。"}
+ indicators();navigate();
+};
+el("search").oninput=()=>{navigate();el("rail").scrollTop=0};
+function toggle(open){el("rail").classList.toggle("show",open);el("menu").setAttribute("aria-expanded",String(open))}
+el("menu").onclick=()=>toggle(!el("rail").classList.contains("show"));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
+document.addEventListener("click",e=>{if(!el("rail").contains(e.target)&&!el("menu").contains(e.target))toggle(false)});
+function gradientDemo(){
+ el("experiment").append(el("steps").content.cloneNode(true));
+ function compute(){
+  const rate=Number(el("rate").value),steps=Number(el("step").value);
+  el("lr").textContent=rate.toFixed(1);el("count").textContent=steps;
+  let d=0;
+  for(let i=0;i<steps;i++)d+=2*rate*(.75-1/(1+Math.exp(-d)));
+  const p=1/(1+Math.exp(-d)),train=Math.log1p(Math.exp(d))-.75*d,shift=train+.5*d;
+  el("pa").textContent=(100*p).toFixed(2)+"%";el("nll").textContent=train.toFixed(5);el("shift").textContent=shift.toFixed(5);
+  el("prob").style.width=100*p+"%";
+  const max=Math.max(1.25,train,shift);
+  el("in").style.width=100*train/max+"%";el("out").style.width=100*shift/max+"%";
+  const note=train>Math.LN2+1e-6?"训练损失高于起点。试着减小学习率。":d===0?"两类等可能。试着把学习率和更新次数都设成 1。":"训练损失下降了，换一批数据却可能更差。把学习率设为 10，只走一步试试。";
+  el("explain").textContent=note+" 两条损失条共用刻度，右端为 "+max.toFixed(2)+"。";
+ }
+ el("rate").oninput=el("step").oninput=compute;compute()
+}
+function attentionDemo(){
+ el("attention").append(el("attentionLab").content.cloneNode(true));
+ function compute(){
+  const s=Number(el("score").value),weights=[1,3,el("mask").checked?0:Math.exp(s)],z=weights.reduce((a,b)=>a+b,0);
+  el("sv").textContent=s.toFixed(1);
+  el("columns").innerHTML=weights.map((x,i)=>'<div class="line">'+["第一列","第二列","未来一列"][i]+'<div class="track"><div class="fill '+(i===2?"compared":"")+'" style="width:'+100*x/z+'%"></div></div><output>'+(100*x/z).toFixed(2)+'%</output></div>').join("");
+  el("weighted").textContent=((2+18+90*weights[2])/z).toFixed(4)
+ }
+ el("score").oninput=el("mask").onchange=compute;compute()
+}
+function show(){
+ const key=location.hash.slice(1);
+ if(key==="experiment"&&el("experiment")){el("experiment").scrollIntoView();return}
+ page=Object.hasOwn(pages,key)?key:"README.md";
+ const [section,title,body]=pages[page];
+ document.title=title+" · Frontier AI Lab";
+ el("section").textContent="FRONTIER AI LAB　/　"+section;
+ el("chapter").innerHTML=body;
+ if(el("experiment"))gradientDemo();
+ if(el("attention"))attentionDemo();
+ const next=readIds[readIds.indexOf(page)+1];
+ const foot=document.querySelector("footer");
+ foot.replaceChildren();
+ for(const [id,t] of [["README.md","↑ 课程目录"],[next,next?pages[next][1]+" →":""]]){
+  if(id&&id!==page){const a=document.createElement("a");a.href="#"+id;a.textContent=t;foot.append(a)}
+ }
+ indicators();navigate();toggle(false);
+ const active=document.querySelector("nav a.active");
+ if(active){const box=active.getBoundingClientRect();if(box.bottom>innerHeight-45||box.top<150)el("rail").scrollTop+=box.top-180}
+ window.scrollTo(0,0);
+ if(key==="experiment")el("experiment").scrollIntoView();
+}
+el("chapters").onclick=e=>{
+ const a=e.target.closest("a");if(!a)return;
+ toggle(false);
+ const q=el("search").value.trim();
+ if(a.hash===location.hash)window.scrollTo(0,0);
+ if(q)setTimeout(()=>{
+  const walker=document.createTreeWalker(el("chapter"),NodeFilter.SHOW_TEXT);
+  let text;
+  while(text=walker.nextNode()){
+   const index=text.data.toLowerCase().indexOf(q.toLowerCase());
+   if(index<0||text.parentElement.closest("math"))continue;
+   const mark=document.createElement("mark"),range=new Range();
+   range.setStart(text,index);range.setEnd(text,index+q.length);range.surroundContents(mark);
+   const d=mark.closest("details");if(d)d.open=true;
+   mark.scrollIntoView({block:"center"});break;
+  }
+ },70);
+};
+window.onhashchange=show;
+show();
+</script>
+</body>
+</html>
